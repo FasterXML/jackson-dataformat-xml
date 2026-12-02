@@ -2,10 +2,19 @@ Project: jackson-dataformat-xml
 Version: 3.x (for earlier see VERSION-2.x)
 
 ------------------------------------------------------------------------
-=== Releases === 
+=== Releases ===
 ------------------------------------------------------------------------
 
-3.3.0 (not yet released)
+3.4.0 (not yet released)
+
+#917: Enforce `StreamReadConstraints` `maxStringLength`/`maxNameLength` in
+  `FromXmlParser`
+ (contributed by @Sahana2524)
+#938: Honor `StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` for error locations
+  (redact source content by default)
+ (fix by @cowtowncoder, w/ Claude code)
+
+3.3.0 (07-Nov-2026)
 
 #873: Fix handling of `@JsonApplyView`
  (fix by @cowtowncoder, w/ Claude code)
@@ -50,9 +59,6 @@ Version: 3.x (for earlier see VERSION-2.x)
 #913: `XmlMapper.Builder.defaultUseWrapper()` changes mapper that builder was
   created from (via `rebuild()`), or has already built
  (fix by @Sahana2524)
-#917: Enforce `StreamReadConstraints` `maxStringLength`/`maxNameLength` in
-  `FromXmlParser`
- (contributed by @Sahana2524)
 #918: Encode collection wrapper and root element names via configured `XmlNameProcessor`
  (fix by @Sahana2524)
 #923: Escape colon in XML names written by `XmlNameProcessors` escaping processors;
@@ -234,6 +240,10 @@ No changes since 3.2.3
 #857: `@JacksonXmlText` with unwrapped Collection property fails to
   deserialize list (skips virtual wrapping)
  (fix by @cowtowncoder, w/ Claude code)
+
+3.1.9 (24-Nov-2026)
+
+No changes since 3.1.8
 
 3.1.8 (17-Oct-2026)
 

@@ -92,7 +92,7 @@ public class XmlTokenStream
      * on element text / attribute values and {@link StreamReadConstraints#validateNameLength}
      * on element / attribute names.
      *
-     * @since 3.3
+     * @since 3.4
      */
     protected final StreamReadConstraints _streamReadConstraints;
 
@@ -202,9 +202,9 @@ public class XmlTokenStream
      */
 
     /**
-     * @deprecated Since 3.3 use variant that takes {@link StreamReadConstraints}
+     * @deprecated Since 3.4 use variant that takes {@link StreamReadConstraints}
      */
-    @Deprecated // since 3.3
+    @Deprecated // since 3.4
     public XmlTokenStream(XMLStreamReader xmlReader, ContentReference sourceRef,
             int formatFeatures, XmlNameProcessor nameProcessor)
     {
@@ -213,7 +213,7 @@ public class XmlTokenStream
     }
 
     /**
-     * @since 3.3
+     * @since 3.4
      */
     public XmlTokenStream(XMLStreamReader xmlReader, ContentReference sourceRef,
             int formatFeatures, XmlNameProcessor nameProcessor,
