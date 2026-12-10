@@ -6,6 +6,11 @@ on:
 permissions:
   contents: read
 
+# A newer upstream push makes a still-running rebuild pointless
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     # Do we want wide matrix build? For now, limited
@@ -16,16 +21,37 @@ jobs:
         java_version: ['17', '21', '25']
     env:
       JAVA_OPTS: "-XX:+TieredCompilation -XX:TieredStopAtLevel=1"
+    # Fail a stuck build instead of holding a runner for the 6-hour default
+    timeout-minutes: 15
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         ref: 3.x
+    # Replaces setup-java's `cache: maven` (exact pom-hash match only): `restore-keys`
+    # falls back to the newest entry; the month in the key starts a fresh one monthly.
+    # The cache also keeps the Maven distribution (~/.m2/wrapper), whose download
+    # Maven Central often throttles when many jobs start at once.
+    - name: Cache key month
+      id: month
+      run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+    - name: Cache Maven repository
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-${{ hashFiles('**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+        restore-keys: maven-${{ runner.os }}-${{ steps.month.outputs.month }}-
+    # This build exists to test the Jackson snapshots just pushed upstream: if their
+    # metadata cannot be fetched (e.g. Central 503), Maven would silently use cached,
+    # possibly weeks-old copies. Without them, such an outage fails resolution instead.
+    - name: Remove cached Jackson snapshots
+      run: find ~/.m2/repository/tools/jackson ~/.m2/repository/com/fasterxml/jackson -type d -name '*-SNAPSHOT' -prune -exec rm -rf {} + 2>/dev/null || true
     - name: Set up JDK
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         distribution: 'temurin'
         java-version: ${{ matrix.java_version }}
-        cache: 'maven'
     - name: Build and test
       run: ./mvnw -B -ff -ntp clean verify
 
