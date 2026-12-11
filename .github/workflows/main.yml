@@ -79,7 +79,14 @@ jobs:
       run: ./mvnw -B -ff -ntp verify
     - name: Extract project Maven version
       id: projectVersion
-      run: echo "version=$(./mvnw org.apache.maven.plugins:maven-help-plugin:3.5.1:evaluate -DforceStdout -Dexpression=project.version -q)" >> $GITHUB_OUTPUT
+      # Read straight from the pom (`yq` is preinstalled on runners): running
+      # `maven-help-plugin` meant another Maven start and another plugin to download
+      run: |
+        version=$(yq -p xml '.project.version' pom.xml)
+        echo "Project version: '$version'"
+        test -n "$version"
+        test "$version" != "null"
+        echo "version=$version" >>"$GITHUB_OUTPUT"
     - name: Deploy snapshot
       if: ${{ matrix.release_build && github.event_name != 'pull_request' && endsWith(steps.projectVersion.outputs.version, '-SNAPSHOT') }}
       env:
