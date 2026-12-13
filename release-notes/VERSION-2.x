@@ -71,6 +71,7 @@ No changes since 2.19.1
  (contributed by @duoduobingbing)
 - Upgrade Woodstox to 7.1.0
 
+2.18.13 (12-Dec-2026)
 2.18.12 (17-Oct-2026)
 
 No changes since 2.18.11
