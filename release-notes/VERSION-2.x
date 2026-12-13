@@ -4,6 +4,10 @@ Project: jackson-dataformat-xml
 === Releases ===
 ------------------------------------------------------------------------
 
+2.23.1 (12-Dec-2026)
+
+No changes since 2.23.0
+
 2.23.0 (07-Nov-2026)
 
 #899: Return `null` from `nextTextValue()` at end-of-input (instead of
@@ -24,6 +28,7 @@ No changes since 2.22.0
 
 #863: Fix to support Woodstox 7.2.0
 
+2.21.10 (12-Dec-2026)
 2.21.9 (24-Nov-2026)
 2.21.8 (17-Oct-2026)
 2.21.7 (21-Sep-2026)
@@ -80,6 +85,7 @@ No changes since 2.19.1
  (contributed by @duoduobingbing)
 - Upgrade Woodstox to 7.1.0
 
+2.18.13 (12-Dec-2026)
 2.18.12 (17-Oct-2026)
 
 No changes since 2.18.11
