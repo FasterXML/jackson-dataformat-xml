@@ -228,3 +228,15 @@ Christian Beikov (@beikov)
  * Fixed #923: Escape colon in XML names written by `XmlNameProcessors` escaping
    processors
   (3.3.0)
+
+Pascal Schumacher (@PascalSchumacher)
+ * Reported #934: Two wrapped JAXB lists with the same item name conflict
+  (3.4.0)
+
+@hutiefang76
+ * Contributed regression test for #934
+  (3.4.0)
+
+Dmytro Shubchynskyi (@Shubchynskyi)
+ * Fixed #934 in jackson-modules-base and enabled the regression test
+  (3.4.0)

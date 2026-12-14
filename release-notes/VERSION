@@ -7,6 +7,9 @@ Version: 3.x (for earlier see VERSION-2.x)
 
 3.4.0 (not yet released)
 
+#934: Support wrapped JAXB lists with identical item names
+ (reported by @PascalSchumacher, test by @hutiefang76,
+  fix in jackson-modules-base by @Shubchynskyi)
 #938: Honor `StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` for error locations
   (redact source content by default)
  (fix by @cowtowncoder, w/ Claude code)
