@@ -10,7 +10,7 @@ Version: 3.x (for earlier see VERSION-2.x)
 #938: Honor `StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` for error locations
   (redact source content by default)
  (fix by @cowtowncoder, w/ Claude code)
-- Read Object-valued and unwrapped collection properties only once
+#954: Read Object-valued and unwrapped collection properties only once
   during XML serialization
  (fix by @fudianchn, w/ Codex)
 

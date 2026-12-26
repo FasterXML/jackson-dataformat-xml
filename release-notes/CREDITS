@@ -230,6 +230,6 @@ Christian Beikov (@beikov)
   (3.3.0)
 
 @fudianchn
- * Fixed repeated getter calls for Object-valued and unwrapped collection
+ * Fixed #954: repeated getter calls for Object-valued and unwrapped collection
    properties during XML serialization
   (3.4.0)
