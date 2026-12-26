@@ -48,6 +48,12 @@ public class XmlBeanPropertyWriter
     /**********************************************************************
      */
 
+    XmlBeanPropertyWriter(BeanPropertyWriter wrapped) {
+        super(wrapped);
+        _wrapperQName = _wrappedQName = null;
+        _dynamicWrapping = false;
+    }
+
     /**
      * @deprecated Since 3.2
      */
@@ -115,37 +121,14 @@ public class XmlBeanPropertyWriter
     public void serializeAsProperty(Object bean, JsonGenerator g, SerializationContext ctxt)
         throws Exception
     {
-        Object value = get(bean);
-
-        // [dataformat-xml#8]: For dynamic wrapping (Object-typed properties),
-        // check runtime type and delegate to standard handling if not a collection
-        if (_dynamicWrapping && (value == null || !_isIndexedValue(value))) {
-            super.serializeAsProperty(bean, g, ctxt);
-            return;
-        }
-
-        /* 13-Feb-2014, tatu: As per [#103], default handling does not really
-         *   work here. Rather, we need just a wrapping and should NOT call
-         *   null handler, as it does not know what to do...
-         *
-         *   Question, however, is what should it be serialized as. We have two main
-         *   choices; equivalent empty List, and "nothing" (missing). Let's start with
-         *   empty List? But producing missing entry is non-trivial...
-         */
+        final Object value = get(bean);
         if (value == null) {
-            // if (_nullSerializer != null) { ... }
-
-            // For Empty List, we'd do this:
-            /*
-            @SuppressWarnings("resource")
-            final ToXmlGenerator xmlGen = (jgen instanceof ToXmlGenerator) ? (ToXmlGenerator) jgen : null;
-            if (xmlGen != null) {
-                xmlGen.startWrappedValue(_wrapperQName, _wrappedQName);
-                xmlGen.finishWrappedValue(_wrapperQName, _wrappedQName);
+            if (_dynamicWrapping
+                    && (_suppressableValue == null || !ctxt.includeFilterSuppressNulls(_suppressableValue))
+                    && _nullSerializer != null) {
+                g.writeName(_name);
+                _nullSerializer.serialize(null, g, ctxt);
             }
-            */
-            // but for missing thing, well, just output nothing
-
             return;
         }
 
@@ -177,17 +160,16 @@ public class XmlBeanPropertyWriter
             }
         }
 
-        final ToXmlGenerator xmlGen = (g instanceof ToXmlGenerator x) ? x : null;
-        // Ok then; addition we want to do is to add wrapper element, and that's what happens here
-        // 19-Aug-2013, tatu: ... except for those nasty 'convertValue()' calls...
+        final boolean wrap = _wrapperQName != null && (!_dynamicWrapping || _isIndexedValue(value));
+        final ToXmlGenerator xmlGen = (wrap && g instanceof ToXmlGenerator x) ? x : null;
         if (xmlGen != null) {
             xmlGen.startWrappedValue(_wrapperQName, _wrappedQName);
         }
-        // [dataformat-xml#27]: Use wrapped name (inner element name), not property
-        // name which may be the wrapper name after introspector conflict resolution
-        g.writeName(_wrappedQName.getLocalPart());
-        // 18-Jun-2026, tatu: Need to apply active View, same as
-        //    `BeanPropertyWriter.serializeAsProperty()` does
+        if (wrap) {
+            g.writeName(_wrappedQName.getLocalPart());
+        } else {
+            g.writeName(_name);
+        }
         if (_applyView == null) {
             _serialize(value, g, ctxt, ser);
         } else {
