@@ -63,8 +63,10 @@ public class XmlTypeResolverBuilder extends StdTypeResolverBuilder
         return switch (_idType) {
         case CLASS -> new XmlClassNameIdResolver(baseType, subtypes,
                 subTypeValidator(ctxt));
-        case MINIMAL_CLASS -> new XmlMinimalClassNameIdResolver(baseType, subtypes,
-                subTypeValidator(ctxt));
+        // [databind#4983]: package prefix comes from type with (inherited) `@JsonTypeInfo`, if any
+        case MINIMAL_CLASS -> new XmlMinimalClassNameIdResolver(baseType,
+                (_detectedBaseType != null) ? _detectedBaseType : baseType,
+                subtypes, subTypeValidator(ctxt));
         default -> super.idResolver(ctxt, baseType, subtypeValidator, subtypes, forSer, forDeser);
         };
     }
@@ -152,6 +154,18 @@ public class XmlTypeResolverBuilder extends StdTypeResolverBuilder
                 PolymorphicTypeValidator ptv)
         {
             super(baseType, subtypes, ptv);
+        }
+
+        /**
+         * @param baseType Declared base type that type ids are resolved against
+         * @param prefixType Type whose package is used as the prefix to omit from type ids
+         *
+         * @since 3.4
+         */
+        public XmlMinimalClassNameIdResolver(JavaType baseType, JavaType prefixType,
+                Collection<NamedType> subtypes, PolymorphicTypeValidator ptv)
+        {
+            super(baseType, prefixType, subtypes, ptv);
         }
 
         @Override
