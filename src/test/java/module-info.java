@@ -52,6 +52,7 @@ module tools.jackson.dataformat.xml
     opens tools.jackson.dataformat.xml.jdk17;
     opens tools.jackson.dataformat.xml.lists;
     opens tools.jackson.dataformat.xml.misc;
+    opens tools.jackson.dataformat.xml.misc.subpackage;
     opens tools.jackson.dataformat.xml.node;
     opens tools.jackson.dataformat.xml.records;
     opens tools.jackson.dataformat.xml.stream;
