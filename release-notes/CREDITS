@@ -228,3 +228,8 @@ Christian Beikov (@beikov)
  * Fixed #923: Escape colon in XML names written by `XmlNameProcessors` escaping
    processors
   (3.3.0)
+
+@fudianchn
+ * Fixed #954: repeated getter calls for Object-valued and unwrapped collection
+   properties during XML serialization
+  (3.4.0)

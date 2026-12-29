@@ -1,7 +1,5 @@
 package tools.jackson.dataformat.xml.ser;
 
-import tools.jackson.core.JsonGenerator;
-import tools.jackson.databind.SerializationContext;
 import tools.jackson.databind.ser.BeanPropertyWriter;
 
 /**
@@ -19,27 +17,10 @@ import tools.jackson.databind.ser.BeanPropertyWriter;
  * @since 3.2.1
  */
 public class XmlNullSuppressingBeanPropertyWriter
-    extends BeanPropertyWriter
+    extends XmlBeanPropertyWriter
 {
     public XmlNullSuppressingBeanPropertyWriter(BeanPropertyWriter wrapped)
     {
         super(wrapped);
     }
-
-    @Override
-    public void serializeAsProperty(Object bean, JsonGenerator g, SerializationContext ctxt)
-        throws Exception
-    {
-        // [dataformat-xml#627]/[dataformat-xml#871]: omit a null unwrapped collection
-        // (rather than writing it as an `xsi:nil` element), matching wrapped behavior.
-        if (get(bean) == null) {
-            return;
-        }
-        super.serializeAsProperty(bean, g, ctxt);
-    }
-
-    // NOTE: intentionally do NOT override `serializeAsElement()` (used for Array/tabular
-    // shape, e.g. `@JsonFormat(shape = ARRAY)`): there, null entries are positional and
-    // must be written (as `null`), not suppressed -- otherwise following entries would
-    // shift. Only the Object-shape `serializeAsProperty()` path suppresses nulls here.
 }
