@@ -10,6 +10,7 @@ import org.codehaus.stax2.io.Stax2CharArraySource;
 
 import tools.jackson.core.*;
 import tools.jackson.core.base.TextualTSFactory;
+import tools.jackson.core.exc.StreamConstraintsException;
 import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.core.exc.StreamWriteException;
 import tools.jackson.core.io.IOContext;
@@ -476,6 +477,11 @@ public class XmlFactory
     /**
      * Factory method that wraps given {@link XMLStreamReader}, usually to allow
      * partial data-binding.
+     *<p>
+     * NOTE: {@link StreamReadConstraints#getMaxDocumentLength()} is not enforced for
+     * parsers created by this method: given reader reads its source directly, so this
+     * factory can not count what is read. To limit length of input, configure
+     * the {@link XMLInputFactory} (or the source) that the reader is created with.
      */
     public FromXmlParser createParser(ObjectReadContext readCtxt,
             XMLStreamReader sr) throws IOException
@@ -514,6 +520,11 @@ public class XmlFactory
     protected FromXmlParser _createParser(ObjectReadContext readCtxt, IOContext ioCtxt,
             InputStream in)
     {
+        // [dataformat-xml#609]: `XMLStreamReader` reads from the source itself, so
+        //   document length is tracked by counting what it reads
+        if (_streamReadConstraints.hasMaxDocumentLength()) {
+            in = new LengthCheckingInputStream(in, _streamReadConstraints);
+        }
         XMLStreamReader sr;
         try {
             sr = _xmlInputFactory.createXMLStreamReader(in);
@@ -529,6 +540,10 @@ public class XmlFactory
     protected FromXmlParser _createParser(ObjectReadContext readCtxt, IOContext ioCtxt,
             Reader r)
     {
+        // [dataformat-xml#609]: as above, but length counted in `char`s
+        if (_streamReadConstraints.hasMaxDocumentLength()) {
+            r = new LengthCheckingReader(r, _streamReadConstraints);
+        }
         XMLStreamReader sr;
         try {
             sr = _xmlInputFactory.createXMLStreamReader(r);
@@ -545,6 +560,8 @@ public class XmlFactory
             char[] data, int offset, int len,
             boolean recycleBuffer)
     {
+        // [dataformat-xml#609]: length known up front for fixed buffers
+        _streamReadConstraints.validateDocumentLength(len);
         // !!! TODO: add proper handling of 'recycleBuffer'; currently its handling
         //    is always same as if 'false' was passed
         XMLStreamReader sr;
@@ -568,6 +585,8 @@ public class XmlFactory
     protected FromXmlParser _createParser(ObjectReadContext readCtxt, IOContext ioCtxt,
             byte[] data, int offset, int len)
     {
+        // [dataformat-xml#609]: length known up front for fixed buffers
+        _streamReadConstraints.validateDocumentLength(len);
         XMLStreamReader sr;
         try {
             // 03-Jul-2021, tatu: [dataformat-xml#482] non-Stax2 impls unlikely to
@@ -660,10 +679,118 @@ public class XmlFactory
             while (sr.next() != XMLStreamConstants.START_ELEMENT) {
                 ;
             }
+        // [dataformat-xml#609]: constraint violations to be exposed as-is
+        } catch (StreamConstraintsException e) {
+            throw e;
         // [dataformat-xml#350]: Xerces-backed impl throws non-XMLStreamException so:
         } catch (Exception e) {
             throw new StreamReadException(null, e.getMessage(), e);
         }
         return sr;
+    }
+
+    /*
+    /**********************************************************************
+    /* Helper classes
+    /**********************************************************************
+     */
+
+    /**
+     * {@link InputStream} wrapper that applies
+     * {@link StreamReadConstraints#validateDocumentLength} to the number of bytes read
+     * so far: {@code XMLStreamReader} reads from the source directly, so Jackson never
+     * sees the content itself.
+     *<p>
+     * What is counted is bytes read from the source, which may run ahead of the actual
+     * decoding position, by up to size of the buffer of {@code XMLStreamReader}.
+     *
+     * @since 3.4
+     */
+    private final static class LengthCheckingInputStream extends FilterInputStream
+    {
+        private final StreamReadConstraints _constraints;
+
+        private long _bytesRead;
+
+        LengthCheckingInputStream(InputStream in, StreamReadConstraints constraints) {
+            super(in);
+            _constraints = constraints;
+        }
+
+        @Override
+        public int read() throws IOException {
+            int b = in.read();
+            if (b >= 0) {
+                _constraints.validateDocumentLength(++_bytesRead);
+            }
+            return b;
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            int count = in.read(b, off, len);
+            if (count > 0) {
+                _bytesRead += count;
+                _constraints.validateDocumentLength(_bytesRead);
+            }
+            return count;
+        }
+
+        @Override
+        public long skip(long n) throws IOException {
+            long count = in.skip(n);
+            if (count > 0L) {
+                _bytesRead += count;
+                _constraints.validateDocumentLength(_bytesRead);
+            }
+            return count;
+        }
+    }
+
+    /**
+     * {@link Reader} equivalent of {@link LengthCheckingInputStream}: counts
+     * {@code char}s, the way {@code ReaderBasedJsonParser} does.
+     *
+     * @since 3.4
+     */
+    private final static class LengthCheckingReader extends FilterReader
+    {
+        private final StreamReadConstraints _constraints;
+
+        private long _charsRead;
+
+        LengthCheckingReader(Reader r, StreamReadConstraints constraints) {
+            super(r);
+            _constraints = constraints;
+        }
+
+        @Override
+        public int read() throws IOException {
+            int c = in.read();
+            if (c >= 0) {
+                _constraints.validateDocumentLength(++_charsRead);
+            }
+            return c;
+        }
+
+        @Override
+        public int read(char[] cbuf, int off, int len) throws IOException {
+            int count = in.read(cbuf, off, len);
+            if (count > 0) {
+                _charsRead += count;
+                _constraints.validateDocumentLength(_charsRead);
+            }
+            return count;
+        }
+
+        @Override
+        public long skip(long n) throws IOException {
+            long count = in.skip(n);
+            if (count > 0L) {
+                _charsRead += count;
+                _constraints.validateDocumentLength(_charsRead);
+            }
+            return count;
+        }
     }
 }
