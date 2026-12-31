@@ -6,6 +6,7 @@ import tools.jackson.databind.deser.*;
 import tools.jackson.databind.deser.bean.BeanDeserializerBase;
 import tools.jackson.databind.deser.std.DelegatingDeserializer;
 import tools.jackson.databind.jsontype.TypeDeserializer;
+import tools.jackson.databind.util.NameTransformer;
 import tools.jackson.databind.util.TokenBuffer;
 
 /**
@@ -92,9 +93,34 @@ public class XmlTextDeserializer
 
     @Override
     protected ValueDeserializer<?> newDelegatingInstance(ValueDeserializer<?> newDelegatee0) {
-        // default not enough, as we need to create a new wrapping deserializer
-        // even if delegatee does not change
-        throw new IllegalStateException("Internal error: should never get called");
+        if (!(_innermostDeserializer(newDelegatee0) instanceof BeanDeserializerBase inner)) {
+            throw new IllegalArgumentException("Cannot change delegate to be of type "
+                    +newDelegatee0.getClass().getName());
+        }
+        return new XmlTextDeserializer(newDelegatee0, inner, _xmlTextPropertyIndex);
+    }
+
+    @Override
+    public ValueDeserializer<Object> unwrappingDeserializer(DeserializationContext ctxt,
+            NameTransformer unwrapper)
+    {
+        // No text property if it was filtered out. And databind checks for `NOP` by identity
+        if (_xmlTextProperty == null || unwrapper == NameTransformer.NOP) {
+            return super.unwrappingDeserializer(ctxt, unwrapper);
+        }
+        // Parser exposes text with a fixed name: must not add prefix or suffix to it
+        final String textName = _xmlTextProperty.getName();
+        return super.unwrappingDeserializer(ctxt, new NameTransformer() {
+            @Override
+            public String transform(String name) {
+                return textName.equals(name) ? name : unwrapper.transform(name);
+            }
+
+            @Override
+            public String reverse(String transformed) {
+                return textName.equals(transformed) ? transformed : unwrapper.reverse(transformed);
+            }
+        });
     }
 
     @Override
@@ -163,16 +189,22 @@ public class XmlTextDeserializer
     private static BeanDeserializerBase _findBeanDeserializer(DeserializationContext ctxt,
             ValueDeserializer<?> deser, JavaType type)
     {
-        ValueDeserializer<?> d = deser;
-        while (d instanceof DelegatingDeserializer dd) {
-            d = dd.getDelegatee();
-        }
+        ValueDeserializer<?> d = _innermostDeserializer(deser);
         if (d instanceof BeanDeserializerBase bdb) {
             return bdb;
         }
         return ctxt.reportBadDefinition(type,
                 "Can not find BeanDeserializerBase in delegate chain; innermost: "
                         + (d == null ? "null" : d.getClass().getName()));
+    }
+
+    private static ValueDeserializer<?> _innermostDeserializer(ValueDeserializer<?> deser)
+    {
+        ValueDeserializer<?> d = deser;
+        while (d instanceof DelegatingDeserializer dd) {
+            d = dd.getDelegatee();
+        }
+        return d;
     }
 
     /**
