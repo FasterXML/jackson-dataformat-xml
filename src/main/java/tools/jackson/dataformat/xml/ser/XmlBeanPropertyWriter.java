@@ -120,7 +120,9 @@ public class XmlBeanPropertyWriter
         // [dataformat-xml#8]: For dynamic wrapping (Object-typed properties),
         // check runtime type and delegate to standard handling if not a collection
         if (_dynamicWrapping && (value == null || !_isIndexedValue(value))) {
-            super.serializeAsProperty(bean, g, ctxt);
+            // [dataformat-xml#954]: serialize the value already read above;
+            // delegating to super would call the getter a second time.
+            _serializeAlreadyReadValue(bean, value, g, ctxt);
             return;
         }
 
@@ -197,6 +199,60 @@ public class XmlBeanPropertyWriter
         }
         if (xmlGen != null) {
             xmlGen.finishWrappedValue(_wrapperQName, _wrappedQName);
+        }
+    }
+
+
+    /**
+     * Equivalent of {@code BeanPropertyWriter.serializeAsProperty()} for a value
+     * that has already been read from the bean, so the accessor is not called
+     * again ([dataformat-xml#954]). Keep in sync with the databind implementation.
+     */
+    private void _serializeAlreadyReadValue(Object bean, Object value,
+            JsonGenerator g, SerializationContext ctxt)
+        throws Exception
+    {
+        if (value == null) {
+            if ((_suppressableValue != null)
+                    && ctxt.includeFilterSuppressNulls(_suppressableValue)) {
+                return;
+            }
+            if (_nullSerializer != null) {
+                g.writeName(_name);
+                _nullSerializer.serialize(null, g, ctxt);
+            }
+            return;
+        }
+        ValueSerializer<Object> ser = _serializer;
+        if (ser == null) {
+            Class<?> cls = value.getClass();
+            PropertySerializerMap map = _dynamicSerializers;
+            ser = map.serializerFor(cls);
+            if (ser == null) {
+                ser = _findAndAddDynamic(map, cls, ctxt);
+            }
+        }
+        if (_suppressableValue != null) {
+            if (MARKER_FOR_EMPTY == _suppressableValue) {
+                if (ser.isEmpty(ctxt, value)) {
+                    return;
+                }
+            } else if (_suppressableValue.equals(value)) {
+                return;
+            }
+        }
+        if (value == bean) {
+            if (_handleSelfReference(bean, g, ctxt, ser)) {
+                return;
+            }
+        }
+        g.writeName(_name);
+        if (_applyView == null) {
+            _serialize(value, g, ctxt, ser);
+        } else {
+            final ValueSerializer<Object> actualSer = ser;
+            ctxt.withActiveView(_applyView != JsonApplyView.NONE.class ? _applyView : null,
+                    () -> _serialize(value, g, ctxt, actualSer));
         }
     }
 

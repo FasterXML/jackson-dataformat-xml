@@ -7,6 +7,9 @@ Version: 3.x (for earlier see VERSION-2.x)
 
 3.4.0 (not yet released)
 
+#954: XML serialization reads `Object` and unwrapped collection getters twice
+ (fix by @rafixbo)
+
 #938: Honor `StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` for error locations
   (redact source content by default)
  (fix by @cowtowncoder, w/ Claude code)

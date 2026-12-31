@@ -1,8 +1,12 @@
 package tools.jackson.dataformat.xml.ser;
 
+import com.fasterxml.jackson.annotation.JsonApplyView;
+
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
 import tools.jackson.databind.ser.BeanPropertyWriter;
+import tools.jackson.databind.ser.impl.PropertySerializerMap;
 
 /**
  * Property writer sub-class used for unwrapped (no wrapper element) Collection/array
@@ -32,10 +36,45 @@ public class XmlNullSuppressingBeanPropertyWriter
     {
         // [dataformat-xml#627]/[dataformat-xml#871]: omit a null unwrapped collection
         // (rather than writing it as an `xsi:nil` element), matching wrapped behavior.
-        if (get(bean) == null) {
+        Object value = get(bean);
+        if (value == null) {
             return;
         }
-        super.serializeAsProperty(bean, g, ctxt);
+        // [dataformat-xml#954]: serialize the value already read above;
+        // delegating to super would call the getter a second time. This mirrors
+        // BeanPropertyWriter.serializeAsProperty() for a non-null value; keep
+        // in sync with the databind implementation.
+        ValueSerializer<Object> ser = _serializer;
+        if (ser == null) {
+            Class<?> cls = value.getClass();
+            PropertySerializerMap map = _dynamicSerializers;
+            ser = map.serializerFor(cls);
+            if (ser == null) {
+                ser = _findAndAddDynamic(map, cls, ctxt);
+            }
+        }
+        if (_suppressableValue != null) {
+            if (MARKER_FOR_EMPTY == _suppressableValue) {
+                if (ser.isEmpty(ctxt, value)) {
+                    return;
+                }
+            } else if (_suppressableValue.equals(value)) {
+                return;
+            }
+        }
+        if (value == bean) {
+            if (_handleSelfReference(bean, g, ctxt, ser)) {
+                return;
+            }
+        }
+        g.writeName(_name);
+        if (_applyView == null) {
+            _serialize(value, g, ctxt, ser);
+        } else {
+            final ValueSerializer<Object> actualSer = ser;
+            ctxt.withActiveView(_applyView != JsonApplyView.NONE.class ? _applyView : null,
+                    () -> _serialize(value, g, ctxt, actualSer));
+        }
     }
 
     // NOTE: intentionally do NOT override `serializeAsElement()` (used for Array/tabular
