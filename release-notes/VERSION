@@ -5,6 +5,12 @@ Version: 3.x (for earlier see VERSION-2.x)
 === Releases === 
 ------------------------------------------------------------------------
 
+3.3.2 (not yet released)
+
+#959: Reading `@JsonUnwrapped` property fails if its type has `@JacksonXmlText`
+  property ("Internal error: should never get called")
+ (reported, fixed by @stevenschlansker, w/ Claude code)
+
 3.3.1 (13-Dec-2026)
 
 No changes since 3.3.0
