@@ -1,4 +1,4 @@
-package tools.jackson.dataformat.xml.tofix;
+package tools.jackson.dataformat.xml.jaxb;
 
 import java.util.List;
 
@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import tools.jackson.dataformat.xml.XmlMapper;
 import tools.jackson.dataformat.xml.XmlTestUtil;
-import tools.jackson.dataformat.xml.testutil.failure.JacksonTestFailureExpected;
 import tools.jackson.module.jakarta.xmlbind.JakartaXmlBindAnnotationModule;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,7 +21,6 @@ public class JaxbWrappedListsWithSameName934Test extends XmlTestUtil
             @XmlElementWrapper(name = "ones") @XmlElement(name = "name") List<String> ones,
             @XmlElementWrapper(name = "twos") @XmlElement(name = "name") List<String> twos) { }
 
-    @JacksonTestFailureExpected
     @Test
     public void testTwoWrappedListsWithSameItemName() throws Exception
     {
