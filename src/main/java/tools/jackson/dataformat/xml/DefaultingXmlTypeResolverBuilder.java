@@ -67,7 +67,7 @@ public class DefaultingXmlTypeResolverBuilder
         case CLASS -> new XmlTypeResolverBuilder.XmlClassNameIdResolver(baseType,
                 subtypes, subTypeValidator(ctxt));
         case MINIMAL_CLASS -> new XmlTypeResolverBuilder.XmlMinimalClassNameIdResolver(baseType,
-                subtypes, subTypeValidator(ctxt));
+                baseType, subtypes, subTypeValidator(ctxt));
         default -> super.idResolver(ctxt, baseType, subtypeValidator, subtypes, forSer, forDeser);
         };
     }

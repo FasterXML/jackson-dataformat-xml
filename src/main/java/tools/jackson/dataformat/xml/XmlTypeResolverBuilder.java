@@ -150,10 +150,14 @@ public class XmlTypeResolverBuilder extends StdTypeResolverBuilder
     {
         private static final long serialVersionUID = 3L;
 
+        /**
+         * @deprecated Use constructor that also takes {@code prefixType}
+         */
+        @Deprecated(since = "3.4")
         public XmlMinimalClassNameIdResolver(JavaType baseType, Collection<NamedType> subtypes,
                 PolymorphicTypeValidator ptv)
         {
-            super(baseType, subtypes, ptv);
+            this(baseType, baseType, subtypes, ptv);
         }
 
         /**
