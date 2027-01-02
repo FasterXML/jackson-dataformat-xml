@@ -230,7 +230,7 @@ public class FromXmlParser
                 xmlReader,
                 new XmlTokenStream(xmlReader,
                         _locationContentReference(ioCtxt.contentReference(), parserFeatures),
-                        xmlFeatures, nameProcessor),
+                        xmlFeatures, nameProcessor, ioCtxt.streamReadConstraints()),
                 nameProcessor,
                 nameForTextElement);
     }

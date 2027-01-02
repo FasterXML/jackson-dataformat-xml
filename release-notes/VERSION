@@ -7,6 +7,9 @@ Version: 3.x (for earlier see VERSION-2.x)
 
 3.4.0 (not yet released)
 
+#917: Enforce `StreamReadConstraints` `maxStringLength`/`maxNameLength` in
+  `FromXmlParser`
+ (contributed by @Sahana2524)
 #938: Honor `StreamReadFeature.INCLUDE_SOURCE_IN_LOCATION` for error locations
   (redact source content by default)
  (fix by @cowtowncoder, w/ Claude code)
